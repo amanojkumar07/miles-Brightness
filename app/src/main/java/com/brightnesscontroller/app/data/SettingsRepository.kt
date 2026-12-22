@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class UserSettings(
     val extraDimEnabled: Boolean = false,
-    val dimIntensity: Int = 45, // 0..95 percent
+    val dimIntensity: Int = 45, // 0..100 percent (100 = pure black)
     val activePresetId: String = "normal",
     val autoRestoreOverlay: Boolean = true,
     val lastManualBrightness: Int = 128 // 1..255
@@ -84,6 +84,6 @@ class SettingsRepository(context: Context) {
         private const val KEY_ACTIVE_PRESET = "active_preset_id"
         private const val KEY_AUTO_RESTORE = "auto_restore_overlay"
         private const val KEY_LAST_BRIGHTNESS = "last_manual_brightness"
-        const val MAX_DIM_INTENSITY = 95
+        const val MAX_DIM_INTENSITY = 100
     }
 }

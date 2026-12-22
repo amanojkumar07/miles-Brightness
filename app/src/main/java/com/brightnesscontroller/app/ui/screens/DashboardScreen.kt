@@ -86,6 +86,7 @@ fun DashboardScreen(
     onBrightnessChange: (Int) -> Unit,
     onToggleExtraDim: (Boolean) -> Unit,
     onDimIntensityChange: (Int) -> Unit,
+    onPureBlackClick: () -> Unit,
     onExtraBrightClick: () -> Unit,
     onPresetClick: (BrightnessPreset) -> Unit,
     onResetClick: () -> Unit,
@@ -377,7 +378,7 @@ fun DashboardScreen(
             Slider(
                 value = state.dimIntensityPercent.toFloat(),
                 onValueChange = { onDimIntensityChange(it.toInt()) },
-                valueRange = 0f..95f,
+                valueRange = 0f..100f,
                 colors = SliderDefaults.colors(
                     thumbColor = PrimaryViolet,
                     activeTrackColor = PrimaryViolet,
@@ -390,10 +391,37 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("0% (Clear)", style = MaterialTheme.typography.bodySmall)
-                Text("95% (Max Safe Dim)", style = MaterialTheme.typography.bodySmall)
+                Text("100% (Pure Black)", style = MaterialTheme.typography.bodySmall)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = onPureBlackClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Black,
+                    contentColor = TextPrimary
+                ),
+                border = BorderStroke(1.dp, PrimaryViolet.copy(alpha = 0.7f))
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DarkMode,
+                    contentDescription = null,
+                    tint = PrimaryViolet,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Black Screen (100% • Double-tap to exit)",
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -247,6 +247,38 @@ class BrightnessControllerViewModel(application: Application) : AndroidViewModel
         }
     }
 
+    fun activatePureBlack() {
+        if (!permissionManager.canDrawOverlays()) {
+            _uiState.update {
+                it.copy(pendingPermissionDialog = PermissionDialogType.OVERLAY)
+            }
+            return
+        }
+
+        when (val result = overlayManager.startOrUpdateOverlay(OverlayManager.MAX_OVERLAY_INTENSITY)) {
+            is OverlayResult.Success -> {
+                settingsRepository.setDimIntensity(OverlayManager.MAX_OVERLAY_INTENSITY)
+                settingsRepository.setExtraDimEnabled(true)
+                _uiState.update {
+                    it.copy(
+                        extraDimEnabled = true,
+                        overlayActuallyRunning = true,
+                        dimIntensityPercent = OverlayManager.MAX_OVERLAY_INTENSITY,
+                        statusMessage = "Pure Black Screen (100%) active. Double-tap anywhere to exit."
+                    )
+                }
+            }
+            is OverlayResult.PermissionRequired -> {
+                _uiState.update {
+                    it.copy(pendingPermissionDialog = PermissionDialogType.OVERLAY)
+                }
+            }
+            is OverlayResult.Error -> {
+                _uiState.update { it.copy(statusMessage = result.message) }
+            }
+        }
+    }
+
     fun activateExtraBright(window: Window?) {
         // Turn off overlay first so display reaches true maximum clarity
         if (_uiState.value.extraDimEnabled || OverlayStateHolder.state.value.isRunning) {

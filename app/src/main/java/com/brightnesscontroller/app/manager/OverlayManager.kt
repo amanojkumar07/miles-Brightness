@@ -21,7 +21,7 @@ object OverlayStateHolder {
     fun updateRunning(isRunning: Boolean, intensityPercent: Int, error: String? = null) {
         _state.value = OverlayRuntimeState(
             isRunning = isRunning,
-            intensityPercent = intensityPercent.coerceIn(0, 95),
+            intensityPercent = intensityPercent.coerceIn(0, 100),
             lastError = error
         )
     }
@@ -99,6 +99,6 @@ class OverlayManager(
     }
 
     companion object {
-        const val MAX_OVERLAY_INTENSITY = 95
+        const val MAX_OVERLAY_INTENSITY = 100
     }
 }

@@ -143,6 +143,9 @@ private fun BrightnessControllerApp(
                         onDimIntensityChange = { intensity ->
                             viewModel.onDimIntensityChanged(intensity)
                         },
+                        onPureBlackClick = {
+                            viewModel.activatePureBlack()
+                        },
                         onExtraBrightClick = {
                             viewModel.activateExtraBright(activity.window)
                         },

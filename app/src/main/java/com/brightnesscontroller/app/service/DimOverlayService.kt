@@ -1,5 +1,6 @@
 package com.brightnesscontroller.app.service
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -13,9 +14,12 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
+import android.view.GestureDetector
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import com.brightnesscontroller.app.MainActivity
 import com.brightnesscontroller.app.R
@@ -29,6 +33,7 @@ class DimOverlayService : Service() {
     private var overlayView: View? = null
     private lateinit var settingsRepository: SettingsRepository
     private var currentIntensity: Int = 45
+    private var lastWasPureBlack: Boolean = false
 
     override fun onCreate() {
         super.onCreate()
@@ -41,15 +46,10 @@ class DimOverlayService : Service() {
         val action = intent?.action
 
         if (action == ACTION_STOP) {
-            settingsRepository.setExtraDimEnabled(false)
-            removeOverlaySafely()
-            stopForegroundSafely()
-            OverlayStateHolder.updateRunning(isRunning = false, intensityPercent = 0)
-            stopSelf()
+            turnOffAndStop()
             return START_NOT_STICKY
         }
 
-        // Restore persisted intensity if restarted by system (null intent)
         val requestedIntensity = intent?.getIntExtra(
             EXTRA_INTENSITY,
             settingsRepository.settings.value.dimIntensity
@@ -69,6 +69,16 @@ class DimOverlayService : Service() {
 
         val shown = showOrUpdateOverlay(currentIntensity)
         if (shown) {
+            val isPureBlack = currentIntensity >= MAX_INTENSITY
+            if (isPureBlack && !lastWasPureBlack) {
+                Toast.makeText(
+                    applicationContext,
+                    "Pure Black Screen ON • Double-tap anywhere to exit",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            lastWasPureBlack = isPureBlack
+
             settingsRepository.setDimIntensity(currentIntensity)
             settingsRepository.setExtraDimEnabled(true)
             OverlayStateHolder.updateRunning(isRunning = true, intensityPercent = currentIntensity)
@@ -90,28 +100,66 @@ class DimOverlayService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private fun turnOffAndStop() {
+        lastWasPureBlack = false
+        settingsRepository.setExtraDimEnabled(false)
+        removeOverlaySafely()
+        stopForegroundSafely()
+        OverlayStateHolder.updateRunning(isRunning = false, intensityPercent = 0)
+        stopSelf()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
     private fun showOrUpdateOverlay(intensityPercent: Int): Boolean {
         val wm = windowManager ?: return false
-        val alpha = ((intensityPercent.coerceIn(0, MAX_INTENSITY) / 100f) * 255f)
-            .roundToInt()
-            .coerceIn(0, MAX_ALPHA)
+        val isPureBlack = intensityPercent >= MAX_INTENSITY
+        val alpha = if (isPureBlack) {
+            MAX_ALPHA
+        } else {
+            ((intensityPercent.coerceIn(0, MAX_INTENSITY) / 100f) * 255f)
+                .roundToInt()
+                .coerceIn(0, MAX_ALPHA)
+        }
         val dimColor = Color.argb(alpha, 0, 0, 0)
 
         return try {
+            val params = createOverlayLayoutParams(isPureBlack)
             val existing = overlayView
             if (existing == null) {
+                val gestureDetector = GestureDetector(
+                    applicationContext,
+                    object : GestureDetector.SimpleOnGestureListener() {
+                        override fun onDoubleTap(e: MotionEvent): Boolean {
+                            if (currentIntensity >= MAX_INTENSITY) {
+                                turnOffAndStop()
+                                return true
+                            }
+                            return false
+                        }
+                    }
+                )
+
                 val view = View(applicationContext).apply {
                     setBackgroundColor(dimColor)
-                    isClickable = false
-                    isFocusable = false
+                    isClickable = isPureBlack
+                    isFocusable = isPureBlack
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    setOnTouchListener { _, event ->
+                        if (currentIntensity >= MAX_INTENSITY) {
+                            gestureDetector.onTouchEvent(event)
+                            true
+                        } else {
+                            false
+                        }
+                    }
                 }
-                val params = createOverlayLayoutParams()
                 wm.addView(view, params)
                 overlayView = view
             } else {
                 existing.setBackgroundColor(dimColor)
-                wm.updateViewLayout(existing, createOverlayLayoutParams())
+                existing.isClickable = isPureBlack
+                existing.isFocusable = isPureBlack
+                wm.updateViewLayout(existing, params)
             }
             true
         } catch (e: Exception) {
@@ -122,7 +170,7 @@ class DimOverlayService : Service() {
         }
     }
 
-    private fun createOverlayLayoutParams(): WindowManager.LayoutParams {
+    private fun createOverlayLayoutParams(isPureBlack: Boolean): WindowManager.LayoutParams {
         val windowType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         } else {
@@ -130,19 +178,32 @@ class DimOverlayService : Service() {
             WindowManager.LayoutParams.TYPE_SYSTEM_OVERLAY
         }
 
-        val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+        val flags = if (isPureBlack) {
+            // Pure Black (100%): intercept double-tap to exit safely & apply min hardware backlight.
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        } else {
+            // 0–99%: fully touch-through so normal phone interactions are never blocked.
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+        }
 
         return WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             windowType,
             flags,
-            PixelFormat.TRANSLUCENT
+            if (isPureBlack) PixelFormat.OPAQUE else PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
+            screenBrightness = if (isPureBlack) {
+                0.0f
+            } else {
+                WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -220,10 +281,16 @@ class DimOverlayService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val contentText = if (intensityPercent >= MAX_INTENSITY) {
+            "Pure Black Screen (100%) • Double-tap screen or tap Turn OFF"
+        } else {
+            "Overlay intensity: $intensityPercent% • Touch-through active"
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_dim_notification)
             .setContentTitle(getString(R.string.notification_title))
-            .setContentText("Overlay intensity: $intensityPercent% • Touch-through active")
+            .setContentText(contentText)
             .setContentIntent(openAppPendingIntent)
             .setOngoing(true)
             .setSilent(true)
@@ -259,7 +326,7 @@ class DimOverlayService : Service() {
 
         private const val CHANNEL_ID = "extra_dim_overlay_channel"
         private const val NOTIFICATION_ID = 1042
-        private const val MAX_INTENSITY = 95
-        private const val MAX_ALPHA = 242 // ~95% opacity ceiling so screen is never 100% black
+        private const val MAX_INTENSITY = 100
+        private const val MAX_ALPHA = 255 // 100% pure #000000 black screen
     }
 }

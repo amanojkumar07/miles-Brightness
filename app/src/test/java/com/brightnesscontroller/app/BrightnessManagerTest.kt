@@ -30,7 +30,7 @@ class BrightnessManagerTest {
         assertTrue(ids.contains("extra_bright"))
 
         manager.presets.forEach { preset ->
-            assertTrue("Dim intensity must be <= 95%", preset.dimIntensityPercent in 0..95)
+            assertTrue("Dim intensity must be <= 100%", preset.dimIntensityPercent in 0..100)
             assertTrue("Brightness must be 1..100%", preset.brightnessPercent in 1..100)
         }
     }
