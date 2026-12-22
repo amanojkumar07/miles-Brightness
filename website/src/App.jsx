@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home' },
@@ -9,7 +9,10 @@ const NAV_ITEMS = [
   { id: 'about', label: 'About' }
 ];
 
-const APK_DOWNLOAD_URL = '/downloads/app-debug.apk';
+const GITHUB_RELEASE_PAGE =
+  'https://github.com/amanojkumar07/miles-Brightness/releases/tag/v1.0.0';
+const APK_DOWNLOAD_URL =
+  'https://github.com/amanojkumar07/miles-Brightness/releases/download/v1.0.0/BrightnessController.apk';
 
 function InteractivePhoneMockup() {
   const [brightness, setBrightness] = useState(55);
@@ -321,20 +324,6 @@ function HowItWorksPage() {
 }
 
 function DownloadPage() {
-  const [apkStatus, setApkStatus] = useState('checking');
-
-  useEffect(() => {
-    fetch(APK_DOWNLOAD_URL, { method: 'HEAD' })
-      .then((res) => {
-        if (res.ok) {
-          setApkStatus('ready');
-        } else {
-          setApkStatus('missing');
-        }
-      })
-      .catch(() => setApkStatus('missing'));
-  }, []);
-
   return (
     <section>
       <div className="section-header">
@@ -346,7 +335,7 @@ function DownloadPage() {
 
       <div className="grid-2">
         <div className="card">
-          <span className="tag">ANDROID APK</span>
+          <span className="tag">ANDROID APK • GITHUB RELEASE</span>
           <h3>Brightness Controller v1.0.0</h3>
           <p>
             Native Kotlin + Jetpack Compose build with Extra Dim overlay, Extra Bright mode, quick
@@ -363,23 +352,34 @@ function DownloadPage() {
               <strong>Android 7.0 (API 24)</strong>
             </li>
             <li>
-              <span>Build Variant</span>
-              <strong>Debug APK (app-debug.apk)</strong>
+              <span>File Name</span>
+              <strong>BrightnessController.apk</strong>
+            </li>
+            <li>
+              <span>Hosting</span>
+              <strong>GitHub Releases</strong>
             </li>
           </ul>
 
-          <div style={{ marginTop: 20 }}>
-            {apkStatus === 'ready' ? (
-              <a href={APK_DOWNLOAD_URL} download className="btn-primary" style={{ width: '100%' }}>
-                Download app-debug.apk
-              </a>
-            ) : (
-              <div className="notice" style={{ marginTop: 0 }}>
-                {apkStatus === 'checking'
-                  ? 'Checking APK availability…'
-                  : 'No APK file is currently hosted at /downloads/app-debug.apk. Build the Android app and copy app/build/outputs/apk/debug/app-debug.apk into website/public/downloads/ before deploying.'}
-              </div>
-            )}
+          <div style={{ marginTop: 20, display: 'grid', gap: 10 }}>
+            <a
+              href={APK_DOWNLOAD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-primary"
+              style={{ width: '100%' }}
+            >
+              Download BrightnessController.apk
+            </a>
+            <a
+              href={GITHUB_RELEASE_PAGE}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary"
+              style={{ width: '100%' }}
+            >
+              View Release Notes on GitHub
+            </a>
           </div>
         </div>
 
