@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Rounded dark background badge -->
+    <path
+        android:fillColor="#151A28"
+        android:pathData="M24,6h60c9.94,0 18,8.06 18,18v60c0,9.94 -8.06,18 -18,18H24c-9.94,0 -18,-8.06 -18,-18V24C6,14.06 14.06,6 24,6z" />
+    <!-- Outer accent ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,28a26,26 0,1 0,0.01 0z"
+        android:strokeWidth="4"
+        android:strokeColor="#8B5CF6" />
+    <!-- Inner sun/moon split -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,36a18,18 0,1 0,0 36c-7,0 -12,-6 -12,-18s5,-18 12,-18z" />
+    <!-- Sun rays -->
+    <path
+        android:fillColor="#8B5CF6"
+        android:pathData="M54,16v6M54,86v6M16,54h6M86,54h6M27.1,27.1l4.2,4.2M76.7,76.7l4.2,4.2M80.9,27.1l-4.2,4.2M31.3,76.7l-4.2,4.2"
+        android:strokeWidth="4"
+        android:strokeColor="#8B5CF6"
+        android:strokeLineCap="round" />
+</vector>

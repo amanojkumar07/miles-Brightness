@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Brightness Controller</string>
+    <string name="notification_channel_name">Extra Dim Overlay</string>
+    <string name="notification_channel_description">Keeps the Extra Dim screen overlay active and provides a quick OFF control.</string>
+    <string name="notification_title">Extra Dim is active</string>
+    <string name="notification_action_off">Turn OFF</string>
+</resources>
